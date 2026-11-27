@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HR Automation Case Study</title>
+<meta name="description" content="Case study: two HR automations for a construction company. A daily attendance report sent to LINE, and AI OCR that tracks expiry dates of worker and vehicle documents.">
+<style>
+:root{--bg:#fbfaf7;--card:#ffffff;--ink:#1a1d1f;--muted:#5d666d;--line:#e3e0d8;--accent:#0f6b4f;--accent-soft:#e3f1ec}
+@media (prefers-color-scheme:dark){:root{--bg:#121514;--card:#1a1e1d;--ink:#eceeed;--muted:#9aa5a1;--line:#2b312f;--accent:#5fc9a4;--accent-soft:#17332b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif}
+main{max-width:860px;margin:0 auto;padding:56px 16px 72px}
+.tag{display:inline-block;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:4px 10px;border-radius:999px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.12;margin:18px 0 14px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:24px;margin:56px 0 6px;letter-spacing:-.01em}
+h3{font-size:17px;margin:28px 0 10px}
+p{margin:0 0 14px}
+.lead{font-size:19px;color:var(--muted);max-width:62ch}
+.sub{color:var(--muted);margin-bottom:8px}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px;margin-top:22px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stat b{display:block;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:var(--muted)}
+ol.flow{padding-left:20px;margin:0}
+ol.flow li{margin-bottom:8px}
+ul.plain{padding-left:20px;margin:0}
+ul.plain li{margin-bottom:10px}
+ul.plain b{display:block}
+pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;font:14px/1.6 ui-monospace,Consolas,monospace;overflow-x:auto;margin:0 0 6px;white-space:pre-wrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
+.chips li{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px}
+a{color:var(--accent)}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<span class="tag">Case study</span>
+<h1>Two HR automations for a construction company</h1>
+<p class="lead">Every morning the HR team used to build an attendance summary by hand, and keep expiry dates for worker and vehicle papers in spreadsheets. Two small automations now do both and report to LINE.</p>
+<p class="note">Company, people and vendor names are anonymized. The sample message uses made-up names and numbers. Source code is private because it holds company configuration.</p>
+
+<h2>1. Daily attendance report to LINE</h2>
+<p class="sub">Fingerprint scan times, leave and shifts turned into one morning message.</p>
+
+<h3>The problem</h3>
+<p>Fingerprint scans, leave requests and shift tables live in the company's cloud HR system. Each morning someone had to open three screens, export a file, work out who was late or missing, and type a summary into the company LINE group. The vendor's API was a paid add-on, so there was no direct way to pull the data.</p>
+
+<h3>How it works</h3>
+<ol class="flow">
+<li>A scheduled task starts the job every morning on an office PC.</li>
+<li>A headless browser signs in to the HR system with a fresh login each run, because saved sessions expire within hours.</li>
+<li>It downloads the scan-time report as Excel and reads the leave list, the employee list and today's shift table from the pages.</li>
+<li>It works out who is late, who is on leave and who is absent: expected to work today, minus scanned, minus on leave.</li>
+<li>It sends one Thai-language summary to the HR LINE group.</li>
+</ol>
+
+<h3>Sample message</h3>
+<pre>📊 Fingerprint report 24/11 (Tuesday)
+
+👥 68 employees · 61 expected today (7 on regular day off)
+✅ In: 56   ⏰ Late: 3   🌴 Leave: 2   ❌ Absent: 3
+
+⏰ Late
+ • Somchai (Store) 08:14
+ • Nida (Accounting) 08:09
+🌴 On leave
+ • Anan (Site A) sick leave</pre>
+<p class="note">Translated and shortened. The real message is in Thai.</p>
+
+<h3>Details that matter</h3>
+<ul class="plain">
+<li><b>It never reports a wrong zero.</b>If leave or shift data cannot be read, the message shows N/A for that number and says the figures may be incomplete.</li>
+<li><b>Failures go to the right person.</b>The full error goes to the IT admin's own LINE. The HR group gets one short notice per day at most.</li>
+<li><b>Missed days can be re-sent.</b>A date option rebuilds the report for a past day and marks it as sent late. A dry-run option prints the message without sending it.</li>
+<li><b>Bad data is not pushed onward.</b>The same job syncs the employee list into the company back office. If the list comes back unusually short, the sync is skipped so nobody is marked as resigned by mistake.</li>
+</ul>
+
+<div class="stats">
+<div class="stat"><b>May 2026</b><span>in daily use since</span></div>
+<div class="stat"><b>4</b><span>data sources joined</span></div>
+<div class="stat"><b>~70</b><span>employees covered</span></div>
+<div class="stat"><b>~1,700</b><span>lines of JavaScript</span></div>
+</div>
+
+<h3>Stack</h3>
+<ul class="chips">
+<li>Node.js</li><li>Playwright (headless Chromium)</li><li>Excel parsing</li><li>LINE Messaging API</li><li>Windows Task Scheduler</li>
+</ul>
+
+<h2>2. Document OCR and expiry alerts</h2>
+<p class="sub">Worker papers and vehicle papers read by AI, tracked in one place, with LINE alerts before they expire.</p>
+
+<h3>The problem</h3>
+<p>The company employs migrant workers whose passports, work permit cards, 90-day reports and social security cards all expire on different dates. Company vehicles have tax, compulsory insurance and insurance policies to renew. The scans sat in folders on the office NAS and the dates were typed into spreadsheets by hand. A missed renewal means fines, or a worker who cannot legally stay on site.</p>
+
+<h3>How it works</h3>
+<ol class="flow">
+<li>A scanner walks the NAS folders and finds PDF files that are new or have changed.</li>
+<li>A classifier decides what each file is: passport, permit card, vehicle tax, insurance and so on.</li>
+<li>An AI vision model reads the document and returns the fields: name, document number, issue and expiry dates.</li>
+<li>The result is matched to a worker or vehicle and stored in a database, together with the existing spreadsheet registry.</li>
+<li>Every morning a LINE message lists what expires soon: first at 30 days ahead, then again in the last 7 days.</li>
+<li>HR opens a dashboard to see who and which vehicle needs action today, and can start a new scan themselves.</li>
+</ol>
+
+<h3>Details that matter</h3>
+<ul class="plain">
+<li><b>AI output is checked, not trusted.</b>A review tab puts what the AI read next to what is in the database. HR confirms or corrects before a changed date is accepted.</li>
+<li><b>Thai dates in every shape.</b>The parser handles Buddhist-era and Gregorian years, Thai month abbreviations and several separators, as people actually type them.</li>
+<li><b>People who left are skipped.</b>Rows marked as resigned, absconded or sold are left out of alerts automatically.</li>
+<li><b>The office copy is the master.</b>Scanning, OCR and the database run on a PC inside the office network, next to the files, so a dropped internet line never stops the daily alerts.</li>
+<li><b>Built for non-technical staff.</b>Urgent items come first, status is shown with icon and text as well as colour, and the wording is plain Thai.</li>
+</ul>
+
+<div class="stats">
+<div class="stat"><b>~190</b><span>workers tracked</span></div>
+<div class="stat"><b>17</b><span>company vehicles</span></div>
+<div class="stat"><b>950+</b><span>documents read</span></div>
+<div class="stat"><b>7</b><span>document types</span></div>
+</div>
+
+<h3>Stack</h3>
+<ul class="chips">
+<li>Python</li><li>Gemini vision OCR</li><li>SQLite</li><li>Streamlit dashboard</li><li>Excel sync</li><li>NAS file scanning</li><li>LINE Messaging API</li><li>Windows Task Scheduler</li>
+</ul>
+
+<h2>My role</h2>
+<p>I found both problems by sitting with the HR team, then designed the flow, the rules and the messages. An AI coding agent (Claude Code) wrote the code under my direction. I tested it against real days and real documents, set it up on the office machines and keep it running.</p>
+
+<footer>
+More work: <a href="https://github.com/earnloj-it">github.com/earnloj-it</a> · Related: <a href="https://earnloj-it.github.io/adms-backoffice-case-study/">back-office case study</a> · <a href="https://github.com/earnloj-it/line-erp-automation-case-study">LINE-to-ERP automation case study</a>
+</footer>
+</main>
+</body>
+</html>
